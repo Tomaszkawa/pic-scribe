@@ -1,10 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiKeyStore {
-  static const _prefsKey = 'openai_api_key';
+  static const _prefsKey = 'gemini_api_key';
 
-  /// Optional compile-time key: `--dart-define=OPENAI_API_KEY=sk-...`
-  static const compileTimeKey = String.fromEnvironment('OPENAI_API_KEY');
+  /// Optional compile-time key: `--dart-define=GEMINI_API_KEY=AIza...`
+  static const compileTimeKey = String.fromEnvironment('GEMINI_API_KEY');
 
   Future<String?> load() async {
     if (compileTimeKey.isNotEmpty) return compileTimeKey;

@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (key == null || key.isEmpty) {
       setState(() {
         _error =
-            'Najpierw dodaj klucz API OpenAI — ikona klucza w prawym górnym rogu.';
+            'Najpierw dodaj klucz API Gemini — ikona klucza w prawym górnym rogu.';
       });
       return;
     }
@@ -127,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _error =
-            'Nie udało się połączyć z API. Na webie OpenAI blokuje CORS — '
+            'Nie udało się połączyć z API. Na webie Gemini może blokować CORS — '
             'uruchom aplikację na Androidzie/iOS albo przez backend. ($e)';
         _loading = false;
       });
@@ -248,7 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Wczytaj zdjęcie — AI (gpt-4o) przygotuje opis po polsku.',
+          'Wczytaj zdjęcie — Gemini przygotuje opis po polsku.',
           style: TextStyle(color: AppColors.textMuted, height: 1.4),
         ),
         const SizedBox(height: 20),
@@ -305,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 14),
           _HintBanner(
             icon: Icons.key_outlined,
-            text: 'Dodaj klucz OpenAI w ustawieniach, żeby włączyć opis AI.',
+            text: 'Dodaj klucz Gemini w ustawieniach, żeby włączyć opis AI.',
             actionLabel: 'Ustaw klucz',
             onAction: _openSettings,
           ),

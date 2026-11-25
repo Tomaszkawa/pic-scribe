@@ -15,8 +15,12 @@ class VisionService {
   VisionService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
-  static const _endpoint = 'https://api.openai.com/v1/chat/completions';
-  static const _model = 'gpt-4o';
+  static const _model = 'gemini-2.0-flash';
+
+  Uri _endpoint(String apiKey) => Uri.parse(
+        'https://generativelanguage.googleapis.com/v1beta/models/'
+        '$_model:generateContent?key=${Uri.encodeQueryComponent(apiKey.trim())}',
+      );
 
   Future<String> describeImage({
     required Uint8List imageBytes,
@@ -25,83 +29,107 @@ class VisionService {
   }) async {
     if (apiKey.trim().isEmpty) {
       throw VisionException(
-        'Brak klucza API. Otwórz ustawienia i wklej klucz OpenAI.',
+        'Brak klucza API. Otwórz ustawienia i wklej klucz Gemini.',
       );
     }
 
     final base64Image = base64Encode(imageBytes);
-    final dataUrl = 'data:$mimeType;base64,$base64Image';
 
     final response = await _client.post(
-      Uri.parse(_endpoint),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${apiKey.trim()}',
-      },
+      _endpoint(apiKey),
+      headers: {'Content-Type': 'application/json'},
       body: jsonEncode({
-        'model': _model,
-        'max_tokens': 800,
-        'messages': [
-          {
-            'role': 'system',
-            'content':
-                'Jesteś asystentem opisującym zdjęcia. Odpowiadaj po polsku, '
-                'zwięźle i konkretnie. Opisz główne obiekty, scenerię, kolory, '
-                'nastrój i istotne detale. Nie wymyślaj tego, czego nie widać.',
-          },
+        'systemInstruction': {
+          'parts': [
+            {
+              'text':
+                  'Jesteś asystentem opisującym zdjęcia. Odpowiadaj po polsku, '
+                  'zwięźle i konkretnie. Opisz główne obiekty, scenerię, kolory, '
+                  'nastrój i istotne detale. Nie wymyślaj tego, czego nie widać.',
+            },
+          ],
+        },
+        'contents': [
           {
             'role': 'user',
-            'content': [
+            'parts': [
+              {'text': 'Opisz, co jest na tym zdjęciu.'},
               {
-                'type': 'text',
-                'text': 'Opisz, co jest na tym zdjęciu.',
-              },
-              {
-                'type': 'image_url',
-                'image_url': {
-                  'url': dataUrl,
-                  'detail': 'auto',
+                'inline_data': {
+                  'mime_type': mimeType,
+                  'data': base64Image,
                 },
               },
             ],
           },
         ],
+        'generationConfig': {
+          'maxOutputTokens': 800,
+          'temperature': 0.4,
+        },
       }),
     );
 
-    if (response.statusCode == 401) {
-      throw VisionException(
-        'Nieprawidłowy klucz API. Sprawdź klucz OpenAI w ustawieniach.',
-      );
+    if (response.statusCode == 400 || response.statusCode == 403) {
+      final detail = _extractError(response.body);
+      if (detail.toLowerCase().contains('api key') ||
+          detail.toLowerCase().contains('permission') ||
+          response.statusCode == 403) {
+        throw VisionException(
+          'Nieprawidłowy klucz API. Sprawdź klucz Gemini w ustawieniach.',
+        );
+      }
+      throw VisionException('Błąd API (${response.statusCode}): $detail');
     }
     if (response.statusCode == 429) {
       throw VisionException(
-        'Limit zapytań OpenAI. Spróbuj ponownie za chwilę.',
+        'Limit zapytań Gemini. Spróbuj ponownie za chwilę.',
       );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      String detail = response.body;
-      try {
-        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-        detail = (decoded['error'] as Map<String, dynamic>?)?['message']
-                ?.toString() ??
-            detail;
-      } catch (_) {}
       throw VisionException(
-        'Błąd API (${response.statusCode}): $detail',
+        'Błąd API (${response.statusCode}): ${_extractError(response.body)}',
       );
     }
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final choices = decoded['choices'] as List<dynamic>?;
-    if (choices == null || choices.isEmpty) {
+    final candidates = decoded['candidates'] as List<dynamic>?;
+    if (candidates == null || candidates.isEmpty) {
+      final block = decoded['promptFeedback'];
+      if (block != null) {
+        throw VisionException(
+          'Gemini zablokował odpowiedź (safety). Spróbuj inne zdjęcie.',
+        );
+      }
       throw VisionException('API nie zwróciło opisu.');
     }
-    final message = choices.first['message'] as Map<String, dynamic>?;
-    final content = message?['content']?.toString().trim();
-    if (content == null || content.isEmpty) {
+
+    final content = candidates.first['content'] as Map<String, dynamic>?;
+    final parts = content?['parts'] as List<dynamic>?;
+    if (parts == null || parts.isEmpty) {
       throw VisionException('Pusta odpowiedź z modelu.');
     }
-    return content;
+
+    final text = parts
+        .map((p) => (p as Map<String, dynamic>)['text']?.toString() ?? '')
+        .where((t) => t.trim().isNotEmpty)
+        .join('\n')
+        .trim();
+
+    if (text.isEmpty) {
+      throw VisionException('Pusta odpowiedź z modelu.');
+    }
+    return text;
+  }
+
+  String _extractError(String body) {
+    try {
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      return (decoded['error'] as Map<String, dynamic>?)?['message']
+              ?.toString() ??
+          body;
+    } catch (_) {
+      return body;
+    }
   }
 }

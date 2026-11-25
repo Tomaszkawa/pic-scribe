@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final value = _controller.text.trim();
     if (value.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wklej klucz API OpenAI (sk-...).')),
+        const SnackBar(content: Text('Wklej klucz API Gemini (AIza...).')),
       );
       return;
     }
@@ -77,7 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Text(
-            'OpenAI',
+            'Google Gemini',
             style: GoogleFonts.fraunces(
               fontSize: 28,
               fontWeight: FontWeight.w600,
@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Aplikacja używa modelu gpt-4o do opisu zdjęć. '
+            'Aplikacja używa modelu gemini-2.0-flash do opisu zdjęć. '
             'Klucz zostaje tylko na tym urządzeniu (SharedPreferences).',
             style: TextStyle(color: AppColors.textMuted, height: 1.45),
           ),
@@ -99,7 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 border: Border.all(color: AppColors.border),
               ),
               child: const Text(
-                'Klucz jest ustawiony przez --dart-define=OPENAI_API_KEY. '
+                'Klucz jest ustawiony przez --dart-define=GEMINI_API_KEY. '
                 'Pole poniżej jest zbędne przy tym sposobie uruchomienia.',
                 style: TextStyle(color: AppColors.textMuted, height: 1.4),
               ),
@@ -111,12 +111,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             obscureText: _obscure,
             enabled: !_hasCompileTimeKey,
             decoration: InputDecoration(
-              labelText: 'Klucz OpenAI',
-              hintText: 'sk-...',
+              labelText: 'Klucz Gemini',
+              hintText: 'AIza...',
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
                 icon: Icon(
-                  _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  _obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                   color: AppColors.textMuted,
                 ),
               ),
